@@ -1,0 +1,32 @@
+[
+  {
+    "event_name": "explore_events_clicked",
+    "event_description": "User clicked the 'Explore Events' button on the homepage to navigate to the events section",
+    "file_path": "components/ExploreBtn.tsx"
+  },
+  {
+    "event_name": "event_card_clicked",
+    "event_description": "User clicked on an event card to view event details - key conversion funnel event",
+    "file_path": "components/EventCard.tsx"
+  },
+  {
+    "event_name": "navbar_home_clicked",
+    "event_description": "User clicked the Home link in the navigation bar",
+    "file_path": "components/Navbar.tsx"
+  },
+  {
+    "event_name": "navbar_events_clicked",
+    "event_description": "User clicked the Events link in the navigation bar",
+    "file_path": "components/Navbar.tsx"
+  },
+  {
+    "event_name": "navbar_create_event_clicked",
+    "event_description": "User clicked the Create Event link - top of event creation funnel",
+    "file_path": "components/Navbar.tsx"
+  },
+  {
+    "event_name": "logo_clicked",
+    "event_description": "User clicked the DevEvent logo to navigate to homepage",
+    "file_path": "components/Navbar.tsx"
+  }
+]

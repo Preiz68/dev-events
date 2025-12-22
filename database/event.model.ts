@@ -1,10 +1,7 @@
-import { Schema, model, models } from "mongoose";
+import { Schema, model, models, Document } from "mongoose";
 
-/**
- * TypeScript interface representing the Event document shape
- * (No direct Document extension — recommended for Mongoose v7+)
- */
-export interface IEvent {
+// TypeScript interface for Event document
+export interface IEvent extends Document {
   title: string;
   slug: string;
   description: string;
@@ -12,26 +9,17 @@ export interface IEvent {
   image: string;
   venue: string;
   location: string;
-
-  /**
-   * Single source of truth for event date & time.
-   * Enables sorting, filtering, and timezone-safe operations.
-   */
-  startAt: Date;
-
-  mode: "online" | "offline" | "hybrid";
+  date: string;
+  time: string;
+  mode: string;
   audience: string;
   agenda: string[];
   organizer: string;
   tags: string[];
-
   createdAt: Date;
   updatedAt: Date;
 }
 
-/**
- * Event Schema Definition
- */
 const EventSchema = new Schema<IEvent>(
   {
     title: {
@@ -40,195 +28,164 @@ const EventSchema = new Schema<IEvent>(
       trim: true,
       maxlength: [100, "Title cannot exceed 100 characters"],
     },
-
-    /**
-     * Slug is generated automatically from title
-     * Used for SEO-friendly URLs
-     */
     slug: {
       type: String,
       unique: true,
       lowercase: true,
       trim: true,
-      index: true,
     },
-
     description: {
       type: String,
       required: [true, "Description is required"],
       trim: true,
       maxlength: [1000, "Description cannot exceed 1000 characters"],
     },
-
     overview: {
       type: String,
       required: [true, "Overview is required"],
       trim: true,
       maxlength: [500, "Overview cannot exceed 500 characters"],
     },
-
     image: {
       type: String,
       required: [true, "Image URL is required"],
       trim: true,
     },
-
     venue: {
       type: String,
       required: [true, "Venue is required"],
       trim: true,
     },
-
     location: {
       type: String,
       required: [true, "Location is required"],
       trim: true,
     },
-
-    /**
-     * Combined date & time of the event
-     * Store as Date — NEVER as string
-     */
-    startAt: {
-      type: Date,
-      required: [true, "Event date and time are required"],
-      index: true,
+    date: {
+      type: String,
+      required: [true, "Date is required"],
     },
-
+    time: {
+      type: String,
+      required: [true, "Time is required"],
+    },
     mode: {
       type: String,
-      required: true,
+      required: [true, "Mode is required"],
       enum: {
         values: ["online", "offline", "hybrid"],
-        message: "Mode must be online, offline, or hybrid",
+        message: "Mode must be either online, offline, or hybrid",
       },
     },
-
     audience: {
       type: String,
-      required: true,
+      required: [true, "Audience is required"],
       trim: true,
     },
-
     agenda: {
       type: [String],
-      required: true,
+      required: [true, "Agenda is required"],
       validate: {
-        validator: (items: string[]) =>
-          Array.isArray(items) &&
-          items.length > 0 &&
-          items.every((item) => item.trim().length > 0),
-        message: "Agenda must contain at least one valid item",
+        validator: (v: string[]) => v.length > 0,
+        message: "At least one agenda item is required",
       },
     },
-
     organizer: {
       type: String,
-      required: true,
+      required: [true, "Organizer is required"],
       trim: true,
     },
-
     tags: {
       type: [String],
-      required: true,
-      index: true,
+      required: [true, "Tags are required"],
       validate: {
-        validator: (items: string[]) =>
-          Array.isArray(items) &&
-          items.length > 0 &&
-          items.every((item) => item.trim().length > 0),
-        message: "Tags must contain at least one valid tag",
+        validator: (v: string[]) => v.length > 0,
+        message: "At least one tag is required",
       },
     },
   },
   {
-    timestamps: true,
+    timestamps: true, // Auto-generate createdAt and updatedAt
   }
 );
 
-/* -------------------------------------------------------------------------- */
-/*                               Schema Hooks                                 */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Pre-save hook
- * - Generates slug when title changes
- * - Normalizes date values
- *
- * IMPORTANT:
- * Use normal function syntax so `this` refers to the document
- */
+// Pre-save hook for slug generation and data normalization
 EventSchema.pre("save", function () {
-  // Generate slug only when necessary
-  if (this.isNew || this.isModified("title")) {
-    this.slug = generateUniqueSlug(this.title);
+  const event = this as IEvent;
+
+  // Generate slug only if title changed or document is new
+  if (event.isModified("title") || event.isNew) {
+    event.slug = generateSlug(event.title);
   }
 
-  // Ensure startAt is a valid Date
-  if (this.isModified("startAt")) {
-    this.startAt = normalizeDate(this.startAt);
+  // Normalize date to ISO format if it's not already
+  if (event.isModified("date")) {
+    event.date = normalizeDate(event.date);
+  }
+
+  // Normalize time format (HH:MM)
+  if (event.isModified("time")) {
+    event.time = normalizeTime(event.time);
   }
 });
 
-/* -------------------------------------------------------------------------- */
-/*                               Helper Functions                              */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Converts a title into a URL-safe slug
- */
+// Helper function to generate URL-friendly slug
 function generateSlug(title: string): string {
   return title
     .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replace(/[^a-z0-9\s-]/g, "") // Remove special characters
+    .replace(/\s+/g, "-") // Replace spaces with hyphens
+    .replace(/-+/g, "-") // Replace multiple hyphens with single hyphen
+    .replace(/^-|-$/g, ""); // Remove leading/trailing hyphens
 }
 
-/**
- * Ensures slug uniqueness by appending a short suffix
- * Prevents duplicate key errors in production
- */
-function generateUniqueSlug(title: string): string {
-  const base = generateSlug(title);
-  const suffix = Date.now().toString(36);
-  return `${base}-${suffix}`;
-}
-
-/**
- * Validates and normalizes Date input
- */
-function normalizeDate(value: Date | string): Date {
-  const date = new Date(value);
+// Helper function to normalize date to ISO format
+function normalizeDate(dateString: string): string {
+  const date = new Date(dateString);
   if (isNaN(date.getTime())) {
-    throw new Error("Invalid date provided");
+    throw new Error("Invalid date format");
   }
-  return date;
+  return date.toISOString().split("T")[0]; // Return YYYY-MM-DD format
 }
 
-/* -------------------------------------------------------------------------- */
-/*                                   Indexes                                  */
-/* -------------------------------------------------------------------------- */
+// Helper function to normalize time format
+function normalizeTime(timeString: string): string {
+  // Handle various time formats and convert to HH:MM (24-hour format)
+  const timeRegex = /^(\d{1,2}):(\d{2})(\s*(AM|PM))?$/i;
+  const match = timeString.trim().match(timeRegex);
 
-/**
- * Compound index for filtering & sorting
- */
-EventSchema.index({ startAt: 1, mode: 1 });
+  if (!match) {
+    throw new Error("Invalid time format. Use HH:MM or HH:MM AM/PM");
+  }
 
-/**
- * Text search index
- */
-EventSchema.index({
-  title: "text",
-  description: "text",
-  overview: "text",
-});
+  let hours = parseInt(match[1]);
+  const minutes = match[2];
+  const period = match[4]?.toUpperCase();
 
-/* -------------------------------------------------------------------------- */
-/*                                   Model                                    */
-/* -------------------------------------------------------------------------- */
+  if (period) {
+    // Convert 12-hour to 24-hour format
+    if (period === "PM" && hours !== 12) hours += 12;
+    if (period === "AM" && hours === 12) hours = 0;
+  }
+
+  if (
+    hours < 0 ||
+    hours > 23 ||
+    parseInt(minutes) < 0 ||
+    parseInt(minutes) > 59
+  ) {
+    throw new Error("Invalid time values");
+  }
+
+  return `${hours.toString().padStart(2, "0")}:${minutes}`;
+}
+
+// Create unique index on slug for better performance
+// EventSchema.index({ slug: 1 }, { unique: true });
+
+// Create compound index for common queries
+EventSchema.index({ date: 1, mode: 1 });
 
 const Event = models.Event || model<IEvent>("Event", EventSchema);
 

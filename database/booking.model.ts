@@ -1,9 +1,5 @@
 import { Schema, model, models, Types } from "mongoose";
 
-/**
- * Booking interface
- * Do NOT extend Document (Mongoose v7+ best practice)
- */
 export interface IBooking {
   eventId: Types.ObjectId;
   email: string;

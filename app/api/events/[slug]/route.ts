@@ -11,8 +11,15 @@ type RouteParams = {
 };
 
 /**
- * GET /api/events/[slug]
- * Fetches a single events by its slug
+ * Fetches a single event by its slug and returns the event or an appropriate HTTP error response.
+ *
+ * @param req - The incoming Next.js request (unused by this handler).
+ * @param params - An object whose promise resolves to `{ slug: string }`; the slug to look up.
+ * @returns A NextResponse containing the event on success or an error message with one of these statuses:
+ * - `200` when the event is found (body includes `event` and `message`)
+ * - `400` when the slug is missing or invalid
+ * - `404` when no event matches the slug
+ * - `500` for database/configuration or other unexpected errors
  */
 export async function GET(
   req: NextRequest,

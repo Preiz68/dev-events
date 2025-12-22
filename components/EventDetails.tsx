@@ -3,12 +3,11 @@ import { IEvent } from "@/database";
 import Image from "next/image";
 import BookEvent from "@/components/BookEvent";
 import EventCard from "@/components/EventCard";
-import { getSimilarEventBySlug } from "@/lib/actions/event.actions";
+import {
+  getSimilarEventBySlug,
+  getEventBySlug,
+} from "@/lib/actions/event.actions";
 import { cacheLife } from "next/cache";
-
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL?.startsWith("http")
-  ? process.env.NEXT_PUBLIC_BASE_URL
-  : `https://${process.env.NEXT_PUBLIC_BASE_URL}`;
 
 const EventDetailItem = ({
   icon,
@@ -51,14 +50,9 @@ const EventDetails = async ({ params }: { params: Promise<string> }) => {
   cacheLife("hours");
   const slug = await params;
 
-  const res = await fetch(`${BASE_URL}/api/events/${slug}`);
+  const event = (await getEventBySlug(slug)) as IEvent;
 
-  if (res.status === 404) notFound();
-  if (!res.ok) throw new Error("Failed to fetch event");
-
-  const { event } = (await res.json()) as { event: IEvent };
-
-  if (!event || !event.description) notFound();
+  if (!event) notFound();
 
   const bookings = 10;
 

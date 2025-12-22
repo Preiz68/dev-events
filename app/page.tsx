@@ -4,16 +4,13 @@ import { IEvent } from "@/database";
 import { cacheLife } from "next/cache";
 import { events as staticEvents } from "@/lib/constants";
 
+import { getAllEvents } from "@/lib/actions/event.actions";
+
 const Page = async () => {
   "use cache";
   cacheLife("hours");
 
-  const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL?.startsWith("http")
-    ? process.env.NEXT_PUBLIC_BASE_URL
-    : `https://${process.env.NEXT_PUBLIC_BASE_URL}`;
-
-  const response = await fetch(`${BASE_URL}/api/events`);
-  const { events } = (await response.json()) as { events: IEvent[] };
+  const events = await getAllEvents();
 
   return (
     <section>
@@ -31,7 +28,7 @@ const Page = async () => {
         <ul className="events">
           {events &&
             events.length > 0 &&
-            events.map((event) => (
+            events.map((event: IEvent) => (
               <li className="list-none" key={event.title}>
                 <EventCard {...event} />
               </li>

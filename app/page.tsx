@@ -2,15 +2,18 @@ import EventCard from "@/components/EventCard";
 import ExploreBtn from "@/components/ExploreBtn";
 import { IEvent } from "@/database";
 import { cacheLife } from "next/cache";
-import { events } from "@/lib/constants";
-
-// const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
+import { events as staticEvents } from "@/lib/constants";
 
 const Page = async () => {
   "use cache";
   cacheLife("hours");
-  // const response = await fetch(`${BASE_URL}/api/events`);
-  // const { events } = await response.json();
+
+  const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL?.startsWith("http")
+    ? process.env.NEXT_PUBLIC_BASE_URL
+    : `https://${process.env.NEXT_PUBLIC_BASE_URL}`;
+
+  const response = await fetch(`${BASE_URL}/api/events`);
+  const { events } = (await response.json()) as { events: IEvent[] };
 
   return (
     <section>

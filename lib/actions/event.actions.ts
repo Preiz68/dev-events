@@ -1,6 +1,6 @@
 "use server";
 
-import Event from "@/database/event.model";
+import Event, { IEvent } from "@/database/event.model";
 import connectDB from "../mongodb";
 
 export const getSimilarEventBySlug = async (slug: string) => {
@@ -33,5 +33,27 @@ export const getSimilarEventBySlug = async (slug: string) => {
   } catch (error) {
     console.error("getSimilarEventBySlug error:", error);
     return [];
+  }
+};
+
+export const getAllEvents = async () => {
+  try {
+    await connectDB();
+    const events = await Event.find().sort({ createdAt: -1 }).lean();
+    return JSON.parse(JSON.stringify(events));
+  } catch (error) {
+    console.error("getAllEvents error:", error);
+    return [];
+  }
+};
+
+export const getEventBySlug = async (slug: string) => {
+  try {
+    await connectDB();
+    const event = await Event.findOne({ slug }).lean();
+    return event ? JSON.parse(JSON.stringify(event)) : null;
+  } catch (error) {
+    console.error("getEventBySlug error:", error);
+    return null;
   }
 };

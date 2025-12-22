@@ -3,6 +3,18 @@ import { v2 as cloudinary } from "cloudinary";
 import connectDB from "@/lib/mongodb";
 import { NextRequest, NextResponse } from "next/server";
 
+/**
+ * Handle POST requests to create a new event with image upload and persist it to the database.
+ *
+ * Validates and parses multipart form data, requires an `image` file, parses `tags` and `agenda`
+ * fields as JSON, uploads the image to Cloudinary, attaches the uploaded image URL to the event
+ * payload, and creates an Event document.
+ *
+ * @returns A JSON response:
+ * - On success: a message "Event Created Successfully" and the created `event`.
+ * - On client validation errors: a JSON message explaining the issue (e.g., "Invalid JSON data format" or "Image file is required") with a 400 status.
+ * - On server errors: a message "Event Creation Failed" and an `error` string with a 500 status.
+ */
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
@@ -69,6 +81,11 @@ export async function POST(req: NextRequest) {
   }
 }
 
+/**
+ * Retrieve all events from the database, sorted by creation time descending.
+ *
+ * @returns On success, an object with `message: "Events fetched successfully"` and an `events` array (HTTP 200). If no events exist, an object with `message: "No event found"` (HTTP 404). On failure, an object with `message: "Failed to fetch events"` and an `error` string describing the failure (HTTP 500).
+ */
 export async function GET() {
   try {
     await connectDB();
